@@ -192,8 +192,8 @@ import seaborn as sns
 import folium
 from streamlit_folium import st_folium
 
-# --- Data Loading (Re-run for self-contained Streamlit app) ---
-# In a real Streamlit app, you might cache this data loading.
+--- Data Loading (Re-run for self-contained Streamlit app) ---
+In a real Streamlit app, you might cache this data loading.
 @st.cache_data
 def load_data():
     try:
@@ -209,10 +209,10 @@ def load_data():
 
         df_merged = pd.merge(df_narrow_subset, df_stations_subset, on='MonitoringLocationIdentifier', how='left')
 
-        # Drop rows where location data is missing after merge
+         Drop rows where location data is missing after merge
         df_merged.dropna(subset=['LatitudeMeasure', 'LongitudeMeasure', 'ActivityStartDate', 'ResultMeasureValue'], inplace=True)
 
-        # Ensure ResultMeasureValue is numeric
+         Ensure ResultMeasureValue is numeric
         df_merged['ResultMeasureValue'] = pd.to_numeric(df_merged['ResultMeasureValue'], errors='coerce')
         df_merged.dropna(subset=['ResultMeasureValue'], inplace=True)
 
@@ -227,7 +227,7 @@ def load_data():
 
 df_merged = load_data()
 
-# --- Streamlit App Layout ---
+ --- Streamlit App Layout ---
 st.set_page_config(layout="wide")
 st.title("Water Quality Time Series Trends and Monitoring Locations")
 
@@ -276,7 +276,7 @@ if df_merged is not None and not df_merged.empty:
 
     with col2:
         st.header("Chart 2")
-        # Ensure a different default characteristic if available
+         Ensure a different default characteristic if available
         default_index_2 = 1 if len(unique_characteristics) > 1 else 0
         selected_char_2 = st.selectbox(
             'Select Characteristic for Chart 2:',
@@ -317,22 +317,22 @@ if df_merged is not None and not df_merged.empty:
     df_latest_measurement = df_merged.sort_values(by='ActivityStartDate', ascending=False) \
                                      .drop_duplicates(subset=['MonitoringLocationIdentifier', 'CharacteristicName'])
 
-    # Create a base map centered around the average latitude and longitude of the merged data
+    Create a base map centered around the average latitude and longitude of the merged data
     center_lat = df_latest_measurement['LatitudeMeasure'].mean()
     center_lon = df_latest_measurement['LongitudeMeasure'].mean()
     station_characteristic_map = folium.Map(location=[center_lat, center_lon], zoom_start=7)
 
-    # Get unique characteristic names to create separate layers
+    Get unique characteristic names to create separate layers
     map_unique_characteristics = df_latest_measurement['CharacteristicName'].unique()
 
     for char_name in map_unique_characteristics:
-        # Create a feature group for each characteristic, which can be toggled on/off
+         Create a feature group for each characteristic, which can be toggled on/off
         feature_group = folium.FeatureGroup(name=char_name)
 
-        # Filter data for the current characteristic
+         Filter data for the current characteristic
         df_char_filtered = df_latest_measurement[df_latest_measurement['CharacteristicName'] == char_name]
 
-        # Add markers for each unique monitoring location within this characteristic group
+         Add markers for each unique monitoring location within this characteristic group
         for index, row in df_char_filtered.iterrows():
             popup_text = f"<b>Station:</b> {row['MonitoringLocationName']}<br>" \
                          f"<b>Characteristic:</b> {row['CharacteristicName']}<br>" \
@@ -345,10 +345,10 @@ if df_merged is not None and not df_merged.empty:
                 tooltip=row['MonitoringLocationName'] # Show station name on hover
             ).add_to(feature_group)
 
-        # Add the feature group to the map
+         Add the feature group to the map
         feature_group.add_to(station_characteristic_map)
 
-    # Add a layer control to the map so the user can toggle characteristic layers
+     Add a layer control to the map so the user can toggle characteristic layers
     folium.LayerControl().add_to(station_characteristic_map)
 
     # Display the map in Streamlit
