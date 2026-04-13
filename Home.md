@@ -21,7 +21,37 @@ Large Language Models (LLMs), including tools such as ChatGPT and other AI assis
 
 # Methods / Tests
 ## Equipment Used
-* Computer
+
+The following software, tools, and technologies were used to complete this lab:
+
+* Python (Version 3.11)
+* > Used as the primary programming language for data processing, analysis, and visualization.
+
+* Pandas Library
+* > Used for data manipulation, cleaning, filtering, and merging datasets.
+
+* Matplotlib and Seaborn Libraries
+* > Used for generating time-series plots and visualizing trends in water quality data.
+
+* Folium Library
+* > Used to create interactive maps displaying monitoring station locations.
+
+* Streamlit Framework
+* > Used to develop an interactive web application for data visualization and user input.
+
+* Streamlit-Folium Integration
+* > Used to embed interactive maps within the Streamlit app interface.
+
+* Google Colab / GitHub Codespaces
+* > Used as cloud-based development environments to write, test, and run Python code.
+
+* Large Language Models (LLMs)
+* > Including ChatGPT (OpenAI GPT-5.3) and Google Colab Gemini, used to assist with code 
+generation, debugging, and optimization through prompt-based interactions.
+
+* USGS Water Quality Datasets
+* > station.csv (monitoring locations)
+* > narrowresult.csv (water quality measurements)
 
 # Procedure
 
