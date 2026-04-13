@@ -169,36 +169,35 @@ ChatGPT (OpenAI GPT-5.3) and Google Colab Gemini
 # Results & Discussion
 
 ## Results
+### Final Application Features
 
+The completed Streamlit app includes:
 
-## Discussion
+* Two interactive time-series charts
+* User-controlled value filters (sliders)
+* Interactive map showing monitoring stations
+* Filtering by selected characteristics
+* Data cleaning and preprocessing
 
-For this lab, it was broken into two sections. First, set up the PID and verify that the code outputs the PID values correctly. Once this was done, we incorporated the PID to affect the robot. This meant that the PID would now tell the robot to move forward or backwards as the error built up. From here, all that was left was to change the Kp, Ki, and Kd values for calibration. This was done until the robot responded at a desired speed without excessive overshooting. The final values for this are listed above in the results Final Values.
+###Repository & App
 
+GitHub Repository:
+()
+
+Streamlit App URL:
+()
 
 # Conclusion
 
-This laboratory exercise demonstrated how feedback systems can be implemented in robotics using sensors and actuators. The ultrasonic sensor was successfully used to measure distance, and the motor driver enabled precise control of robot movement.
+This lab demonstrated how Python and AI tools can be used together to efficiently process and analyze large datasets. By using libraries such as pandas, matplotlib, seaborn, and folium, meaningful insights were extracted and visualized from raw water quality data.
 
-By integrating these components, a basic control system was developed that could detect obstacles and automatically stop the robot, preventing collisions. This represents a fundamental application of feedback control systems used in modern engineering.
+The integration of Streamlit allowed these results to be transformed into an interactive web application, making the data more accessible and user-friendly. Additionally, the use of AI significantly improved development speed by assisting with code generation and debugging.
 
-The lab also introduced the concept of PID control, which can further improve system performance by enabling smoother and more adaptive responses. These principles are widely used in applications such as autonomous vehicles, robotics, and industrial automation.
+Overall, this project highlights the importance of combining programming, data analysis, and AI tools to solve real-world engineering problems.
 
 ## Reference
 
-References
-* SparkFun Electronics. SparkFun Inventor’s Kit Experiment Guide – Circuit 5B: Remote Control Robot.
-        Available at: https://learn.sparkfun.com/tutorials/sparkfun-inventors-kit-experiment-guide---v40
-
-* Arduino. Arduino Language Reference.
-        Available at: https://www.arduino.cc/reference/en/
-
-* Beauregard, B. PID Library for Arduino (PID_v2).
-        Available through Arduino Library Manager
+### References
 
 * ChatGPT (OpenAI). Assistance with code development, debugging, and explanation. 2026.
-Used to:
-> * Assist in modifying motor control logic
-> * Implement ultrasonic sensor integration
-> * Develop and refine collision avoidance condition (distance < 10 cm)
-> * Provide explanations of code functionality for documentation
+
