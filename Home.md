@@ -150,21 +150,22 @@ ChatGPT (OpenAI GPT-5.3) and Google Colab Gemini
 
 * > ModuleNotFoundError: No module named 'matplotlib'. This error keeps popping up so the virtual library does not have all the modules defined.
 
-Prompt 3
+### Prompt 3
 
-Goal: Fix file path issue
-Model: ChatGPT (GPT-5.3)
-Prompt:
+* Goal: Fix file path issue
+* Model: ChatGPT (GPT-5.3)
+* Prompt:
 
-Please pull the data from the files without compiling in sample_data.
+* > Please pull the data from the files without compiling in sample_data.
 
-Prompt 4
+### Prompt 4
 
-Goal: Fix plotting error
-Model: ChatGPT (GPT-5.3)
-Prompt:
+* Goal: Fix plotting error
+* Model: ChatGPT (GPT-5.3)
+* Prompt:
 
-ValueError: keyword ha is not recognized. Please fix the code so the headings in the chart work properly.
+* > ValueError: keyword ha is not recognized. Please fix the code so the headings in the chart work properly.
+
 # Results & Discussion
 
 ## Results
