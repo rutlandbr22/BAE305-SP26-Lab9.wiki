@@ -17,185 +17,54 @@ Mapping monitoring station locations
 Analyzing trends in water quality characteristics
 Developing a Streamlit web application for interactive data exploration
 
-Artificial Intelligence was used to assist in generating, debugging, and improving the code. All prompts used in this process are documented below, following the required rubric format
+Large Language Models (LLMs), including tools such as ChatGPT and other AI assistants (e.g., Google Colab Gemini), were used to assist in generating, debugging, and refining the code. These tools were used iteratively to improve functionality and resolve errors. All prompts used in this process are documented below, following the required rubric format
 
 # Methods / Tests
 ## Equipment Used
 * Computer
 
-
-## Part 1 – Mapping Monitoring Stations
-
-* Sensor (Ultrasonic Sensor)
-> * Measures distance using sound waves
-
-* Controller (Arduino + PID logic)
-> * Processes distance and determines response
-
-* Actuator (Motors)
-> * Moves robot forward/backward
-
-This follows a feedback control loop, where:
-
-Measured distance → compared to desired distance
-Error → used to adjust motor speed
-
-## Code Structure and Functionality
-
-### 1. Sensor Measurement Section
-
-duration = pulseIn(echoPin, HIGH);
-
-distance = (duration * .0343) / 2;
-
-Function:
-* Sends ultrasonic signal and calculates distance
-* Converts time into distance using the speed of sound
-
-### 2. Serial Input Control System
-
-botDirection = Serial.readStringUntil(' ');
-
-speed = Serial.readStringUntil(' ');
-
-Function:
-* Allows the user to control the robot manually
-* Reads direction (F, B, L, R, X) and speed input
-
-### 3. Wireless Communication (Bluetooth)
-
-recvWithEndMarker();
-
-parseData();
-
-Function:
-* Receives commands from external device (HC-05)
-* parse direction and speed values
-* Updates robot movement automatically
-
-### 4. Motor Control Functions:
-
-Right Motor
-
-void rightMotor(int motorSpeed)
-
-Left Motor
-
-void leftMotor(int motorSpeed)
-
-Function:
-* Controls direction using HIGH/LOW signals
-* Controls speed using PWM (analogWrite)
-* Positive = forward, Negative = reverse, 0 = stop
-
-### 5. Movement Logic:
-
-if (botDirection == "F") { ... }
-
-if (botDirection == "B") { ... }
-
-Function:
-* Assigns motor behavior based on the command
-* Ensures correct wheel direction for movement
-
-### 6. Collision Avoidance (Core Feature):
-
-if (distance < 10.00)
-
-{
-
-  rightMotor(0);
-
-  leftMotor(0);
-
-}
-
-Function:
-* Stops robot when object is closer than 10 cm
-* Prevents collision
-* Implements real-time sensor feedback
-
-### 7. Data Parsing Function:
-
-void parseData()
-
-Function:
-* Splits incoming Bluetooth data
-* Converts speed into an integer
-* Stores direction and speed separately
-
 # Procedure
 
-### Part 1 – PID Use
+## Part 1 – Mapping Monitoring Stations
+* Single Characteristic
+### Goal
 
-In this section, you will make modifications to your Arduino sketch to implement a PID control
-using the distance measurement from the ultrasonic sensor.
+Create a Python program that reads a station database and displays all monitoring locations on a map.
 
-1. Open the Arduino IDE and install the PID_v2 Library.
+### Model
 
-* a. Open the Library Manager (Tools>ManageLibraries) and search for PID_V2.
+ChatGPT (OpenAI GPT-5.3) and Google Colab Gemini
 
-* b. Install the latest library by Brett Beauregard.
+### Prompt
 
-2. Open your robot sketch and modify it according to the following steps:
+Generate a Python script using pandas and folium that reads a CSV file containing water-quality station data, extracts latitude and longitude coordinates, and plots all stations on an interactive map. Ensure the map includes markers with station names.
 
-* a. Include the library (#include <PID_v2.h>).
+### Summary
 
-* b. Declare the setpoint, measurement, output, Kp, Ki, and Kd variables as type double.
+Loaded station data using pandas
+Extracted latitude and longitude
+Created an interactive map using folium
+Displayed station markers with popups
 
-Assign a value between 10 and 20 (cm) to the setpoint and a value between 1 and 5 to
-the Kp. Assign a value of 0 to the rest of the variables you declared in this step.
+## Part 2 – Water Quality Trends
+* Single Characteristic
+### Goal
 
-* c. Before the setup function, create the PID instance:
+Plot time-series data for a selected water quality characteristic.
 
-PID myPID(&measurement, &output, &setpoint, Kp, Ki, Kd, DIRECT);
+### Model
 
-The measurement, output, and setpoint variables have an ampersand (&) before them
-because the PID instance needs pointers (positions in memory) for the variables, instead
-of values. The DIRECT parameter indicates that the process needs the output to increase
-when the measurement is lower than the set point. You can also use a REVERSE
-parameter, which decreases the output when the measurement is lower than the
-setpoint.
+ChatGPT (OpenAI GPT-5.3)
 
-* d. Within the setup function, initialize the PID as follows:
+### Prompt
 
-myPID.SetTunings(Kp, Ki, Kd);
+Generate a Python function that filters a dataset by a selected water quality characteristic and plots the results over time using matplotlib or seaborn. Each monitoring location should be represented with a unique color.
 
-myPID.SetMode(AUTOMATIC);
-
-The other mode a PID controller can be set to is MANUAL.
-
-* e. Within the loop function, run the PID after obtaining the distance:
-
-myPID.Compute();
-
-This line will compute the output of the PID according to the tuning and inputs and write
-the output to its pointer.
-
-* f. Write the setpoint, measurement, and output values to the serial port to verify the
-operation.
-
-* g. Verify your code and solve any compilation errors.
-
-### Part 2 – Keep Your Distance
-
-In this section, you will implement the PID controller into the robot movement such that given
-an object in front, the robot will move forward or backward to maintain the desired distance.
-
-1. Write a function to indicate the robot to move back or forward depending on the measured
-distance.
-
-* a. The PID library will return an output value from 0 to 255. Implement a function that
-obtains this output and moves forward or backward with a convenient. If the object is
-moving too fast or it is too close, the robot should move faster than if the object is
-moving slowly and the robot is at about the right distance.
-
-Hint: Use the map function (map(variable, minValue, maxValue,
-newminValue, newmaxValue)) and assign the speed of the motors a value
-between -255 to 255.
-
-2. Tune your system by modifying Kp, Ki, and Kd, and test your system with the
-instructor.
+### Summary
+Filtered the dataset by characteristic
+Cleaned and converted numerical data
+Sorted by date
+Generated multi-line time series plots
 
 # Results & Discussion
 
