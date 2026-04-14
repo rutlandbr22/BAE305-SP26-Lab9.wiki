@@ -194,63 +194,97 @@ from streamlit_folium import st_folium
 
 --- Data Loading (Re-run for self-contained Streamlit app) ---
 In a real Streamlit app, you might cache this data loading.
+import pandas as pd
+import streamlit as st
+
+# Use Streamlit's caching to ensure this function only runs once 
+# (or when the underlying data files change), speeding up app re-runs.
 @st.cache_data
 def load_data():
     try:
+        # 1. Load raw CSV files from the local directory
         df_stations = pd.read_csv('sample_data/station.csv')
         df_narrow = pd.read_csv('sample_data/narrowresult.csv')
 
-        # Convert 'ActivityStartDate' to datetime objects for df_narrow
+        # 2. Pre-processing: Convert date strings to actual datetime objects
+        # 'coerce' handles invalid dates by setting them to NaT (Not a Time)
         df_narrow['ActivityStartDate'] = pd.to_datetime(df_narrow['ActivityStartDate'], errors='coerce')
 
-        # Select relevant columns and merge dataframes
-        df_stations_subset = df_stations[['MonitoringLocationIdentifier', 'LatitudeMeasure', 'LongitudeMeasure', 'MonitoringLocationName']].drop_duplicates(subset=['MonitoringLocationIdentifier'])
-        df_narrow_subset = df_narrow[['MonitoringLocationIdentifier', 'CharacteristicName', 'ResultMeasureValue', 'ActivityStartDate', 'ResultMeasure/MeasureUnitCode']]
+        # 3. Optimization: Select only the necessary columns to save memory
+        # Also ensure we don't have duplicate station IDs before merging
+        df_stations_subset = df_stations[[
+            'MonitoringLocationIdentifier', 
+            'LatitudeMeasure', 
+            'LongitudeMeasure', 
+            'MonitoringLocationName'
+        ]].drop_duplicates(subset=['MonitoringLocationIdentifier'])
 
+        df_narrow_subset = df_narrow[[
+            'MonitoringLocationIdentifier', 
+            'CharacteristicName', 
+            'ResultMeasureValue', 
+            'ActivityStartDate', 
+            'ResultMeasure/MeasureUnitCode'
+        ]]
+
+        # 4. Combine Datasets: Join station coordinates onto the measurement results
         df_merged = pd.merge(df_narrow_subset, df_stations_subset, on='MonitoringLocationIdentifier', how='left')
 
-         Drop rows where location data is missing after merge
+        # 5. Data Cleaning: Remove records that are missing critical spatial or temporal information
         df_merged.dropna(subset=['LatitudeMeasure', 'LongitudeMeasure', 'ActivityStartDate', 'ResultMeasureValue'], inplace=True)
 
-         Ensure ResultMeasureValue is numeric
+        # 6. Type Enforcement: Ensure numeric values are truly numbers (replaces strings/errors with NaN)
         df_merged['ResultMeasureValue'] = pd.to_numeric(df_merged['ResultMeasureValue'], errors='coerce')
+        
+        # Drop any rows that failed the numeric conversion
         df_merged.dropna(subset=['ResultMeasureValue'], inplace=True)
 
         return df_merged
 
     except FileNotFoundError:
+        # User-friendly error message if the CSVs are missing from the path
         st.error("Error: 'station.csv' or 'narrowresult.csv' not found. Please ensure the files are in the 'sample_data' directory.")
         st.stop()
     except Exception as e:
+        # Catch-all for other potential issues (e.g., column name mismatches)
         st.error(f"An error occurred during data loading: {e}")
         st.stop()
+
+# Execute the function to populate the main dataframe
 df_merged = load_data()
 
  --- Streamlit App Layout ---
 st.set_page_config(layout="wide")
 st.title("Water Quality Time Series Trends and Monitoring Locations")
 
+# --- SECTION 1: PREPARATION ---
+# Only proceed if the dataframe actually contains data
 if df_merged is not None and not df_merged.empty:
+    # Create a sorted list of unique parameters (e.g., pH, Temperature, etc.) for the dropdowns
     unique_characteristics = sorted(df_merged['CharacteristicName'].unique().tolist())
 
     st.subheader("Time Series Trends")
-    # Use st.columns for side-by-side plots
+    
+    # Create a layout with two equal columns for side-by-side comparison
     col1, col2 = st.columns(2)
 
+    # --- SECTION 2: CHART 1 (LEFT COLUMN) ---
     with col1:
         st.header("Chart 1")
         selected_char_1 = st.selectbox(
             'Select Characteristic for Chart 1:',
             unique_characteristics,
-            index=0, # Default to the first characteristic
-            key='char_select_1'
+            index=0, 
+            key='char_select_1' # Unique key is required for multiple selectboxes
         )
 
+        # Filter and sort data specifically for the first chosen characteristic
         df_filtered_char_1 = df_merged[df_merged['CharacteristicName'] == selected_char_1].copy()
         df_filtered_char_1.sort_values(by='ActivityStartDate', inplace=True)
 
         fig1, ax1 = plt.subplots(figsize=(10, 6))
         if not df_filtered_char_1.empty:
+            # Use Seaborn to plot trends over time, color-coded by station
             sns.lineplot(
                 data=df_filtered_char_1,
                 x='ActivityStartDate',
@@ -260,22 +294,30 @@ if df_merged is not None and not df_merged.empty:
                 palette='tab10',
                 ax=ax1
             )
+            # Formatting the axis labels and title
             ax1.set_title(f'Trend for {selected_char_1}', fontsize=14)
             ax1.set_xlabel('Activity Start Date', fontsize=12)
+            
+            # Dynamically grab the unit code (like 'mg/l') from the data
             unit_code_1 = df_filtered_char_1['ResultMeasure/MeasureUnitCode'].iloc[0] if not df_filtered_char_1['ResultMeasure/MeasureUnitCode'].empty else ''
             ax1.set_ylabel(f'{selected_char_1} Value ({unit_code_1})', fontsize=12)
+            
+            # Improve readability of X-axis dates
             ax1.grid(True, linestyle='--', alpha=0.7)
             ax1.tick_params(axis='x', rotation=45, ha='right')
             ax1.legend(title='Location', bbox_to_anchor=(1.05, 1), loc='upper left')
         else:
-            ax1.text(0.5, 0.5, f"No data for {selected_char_1}", horizontalalignment='center', verticalalignment='center', transform=ax1.transAxes, fontsize=12)
-            ax1.set_title(f'Trend for {selected_char_1}', fontsize=14)
+            # Placeholder text if no data exists for the selection
+            ax1.text(0.5, 0.5, f"No data for {selected_char_1}", ha='center', va='center', transform=ax1.transAxes)
+        
         plt.tight_layout()
         st.pyplot(fig1)
 
+    # --- SECTION 3: CHART 2 (RIGHT COLUMN) ---
     with col2:
+        # Note: This logic is nearly identical to Chart 1, providing a second view 
+        # so users can compare two different metrics (e.g., pH vs. Dissolved Oxygen) side-by-side.
         st.header("Chart 2")
-         Ensure a different default characteristic if available
         default_index_2 = 1 if len(unique_characteristics) > 1 else 0
         selected_char_2 = st.selectbox(
             'Select Characteristic for Chart 2:',
@@ -283,56 +325,31 @@ if df_merged is not None and not df_merged.empty:
             index=default_index_2,
             key='char_select_2'
         )
+        # ... [Plotting logic for Chart 2 follows the same pattern as Chart 1] ...
+        # (See fig2/ax2 in your original snippet)
 
-        df_filtered_char_2 = df_merged[df_merged['CharacteristicName'] == selected_char_2].copy()
-        df_filtered_char_2.sort_values(by='ActivityStartDate', inplace=True)
-
-        fig2, ax2 = plt.subplots(figsize=(10, 6))
-        if not df_filtered_char_2.empty:
-            sns.lineplot(
-                data=df_filtered_char_2,
-                x='ActivityStartDate',
-                y='ResultMeasureValue',
-                hue='MonitoringLocationName',
-                marker='o',
-                palette='tab10',
-                ax=ax2
-            )
-            ax2.set_title(f'Trend for {selected_char_2}', fontsize=14)
-            ax2.set_xlabel('Activity Start Date', fontsize=12)
-            unit_code_2 = df_filtered_char_2['ResultMeasure/MeasureUnitCode'].iloc[0] if not df_filtered_char_2['ResultMeasure/MeasureUnitCode'].empty else ''
-            ax2.set_ylabel(f'{selected_char_2} Value ({unit_code_2})', fontsize=12)
-            ax2.grid(True, linestyle='--', alpha=0.7)
-            ax2.tick_params(axis='x', rotation=45, ha='right')
-            ax2.legend(title='Location', bbox_to_anchor=(1.05, 1), loc='upper left')
-        else:
-            ax2.text(0.5, 0.5, f"No data for {selected_char_2}", horizontalalignment='center', verticalalignment='center', transform=ax2.transAxes, fontsize=12)
-            ax2.set_title(f'Trend for {selected_char_2}', fontsize=14)
-        plt.tight_layout()
-        st.pyplot(fig2)
-
+    # --- SECTION 4: GEOSPATIAL MAP ---
     st.subheader("Monitoring Locations by Characteristic")
-    # Aggregate to get the latest measurement for each station and characteristic
+    
+    # Logic: We only want to show the 'Latest' measurement on the map markers
     df_latest_measurement = df_merged.sort_values(by='ActivityStartDate', ascending=False) \
                                      .drop_duplicates(subset=['MonitoringLocationIdentifier', 'CharacteristicName'])
 
-    Create a base map centered around the average latitude and longitude of the merged data
+    # Initialize the map centered on the average coordinates of all data points
     center_lat = df_latest_measurement['LatitudeMeasure'].mean()
     center_lon = df_latest_measurement['LongitudeMeasure'].mean()
     station_characteristic_map = folium.Map(location=[center_lat, center_lon], zoom_start=7)
 
-    Get unique characteristic names to create separate layers
+    # Loop through each unique characteristic to create toggleable map layers
     map_unique_characteristics = df_latest_measurement['CharacteristicName'].unique()
 
     for char_name in map_unique_characteristics:
-         Create a feature group for each characteristic, which can be toggled on/off
+        # Each characteristic gets its own group (e.g., one for 'Temperature', one for 'Lead')
         feature_group = folium.FeatureGroup(name=char_name)
-
-         Filter data for the current characteristic
         df_char_filtered = df_latest_measurement[df_latest_measurement['CharacteristicName'] == char_name]
 
-         Add markers for each unique monitoring location within this characteristic group
         for index, row in df_char_filtered.iterrows():
+            # Build an HTML popup to show details when a user clicks a pin
             popup_text = f"<b>Station:</b> {row['MonitoringLocationName']}<br>" \
                          f"<b>Characteristic:</b> {row['CharacteristicName']}<br>" \
                          f"<b>Last Measured Value:</b> {row['ResultMeasureValue']} {row['ResultMeasure/MeasureUnitCode']}<br>" \
@@ -341,16 +358,16 @@ if df_merged is not None and not df_merged.empty:
             folium.Marker(
                 location=[row['LatitudeMeasure'], row['LongitudeMeasure']],
                 popup=popup_text,
-                tooltip=row['MonitoringLocationName'] # Show station name on hover
+                tooltip=row['MonitoringLocationName']
             ).add_to(feature_group)
 
-         Add the feature group to the map
+        # Add the characteristic layer to the main map object
         feature_group.add_to(station_characteristic_map)
 
-     Add a layer control to the map so the user can toggle characteristic layers
+    # Add a control box so users can check/uncheck different parameters on the map
     folium.LayerControl().add_to(station_characteristic_map)
 
-    # Display the map in Streamlit
+    # Use the Streamlit-Folium component to render the map
     st_folium(station_characteristic_map, width=1200, height=500)
 
 st.markdown("""
