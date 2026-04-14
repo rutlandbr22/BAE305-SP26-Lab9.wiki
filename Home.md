@@ -179,7 +179,7 @@ The completed Streamlit app includes:
 * Filtering by selected characteristics
 * Data cleaning and preprocessing
 
-###Repository & App
+### Repository & App
 
 GitHub Repository:
 ()
@@ -224,7 +224,6 @@ def load_data():
     except Exception as e:
         st.error(f"An error occurred during data loading: {e}")
         st.stop()
-
 df_merged = load_data()
 
  --- Streamlit App Layout ---
