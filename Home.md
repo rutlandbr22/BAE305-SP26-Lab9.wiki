@@ -202,16 +202,16 @@ import streamlit as st
 @st.cache_data
 def load_data():
     try:
-        # 1. Load raw CSV files from the local directory
+        #1. Load raw CSV files from the local directory
         df_stations = pd.read_csv('sample_data/station.csv')
         df_narrow = pd.read_csv('sample_data/narrowresult.csv')
 
-        # 2. Pre-processing: Convert date strings to actual datetime objects
-        # 'coerce' handles invalid dates by setting them to NaT (Not a Time)
+        #2. Pre-processing: Convert date strings to actual datetime objects
+        #'coerce' handles invalid dates by setting them to NaT (Not a Time)
         df_narrow['ActivityStartDate'] = pd.to_datetime(df_narrow['ActivityStartDate'], errors='coerce')
 
-        # 3. Optimization: Select only the necessary columns to save memory
-        # Also ensure we don't have duplicate station IDs before merging
+        #3. Optimization: Select only the necessary columns to save memory
+        #Also ensure we don't have duplicate station IDs before merging
         df_stations_subset = df_stations[[
             'MonitoringLocationIdentifier', 
             'LatitudeMeasure', 
@@ -227,48 +227,48 @@ def load_data():
             'ResultMeasure/MeasureUnitCode'
         ]]
 
-        # 4. Combine Datasets: Join station coordinates onto the measurement results
+        #4. Combine Datasets: Join station coordinates onto the measurement results
         df_merged = pd.merge(df_narrow_subset, df_stations_subset, on='MonitoringLocationIdentifier', how='left')
 
-        # 5. Data Cleaning: Remove records that are missing critical spatial or temporal information
+        #5. Data Cleaning: Remove records that are missing critical spatial or temporal information
         df_merged.dropna(subset=['LatitudeMeasure', 'LongitudeMeasure', 'ActivityStartDate', 'ResultMeasureValue'], inplace=True)
 
-        # 6. Type Enforcement: Ensure numeric values are truly numbers (replaces strings/errors with NaN)
+        #6. Type Enforcement: Ensure numeric values are truly numbers (replaces strings/errors with NaN)
         df_merged['ResultMeasureValue'] = pd.to_numeric(df_merged['ResultMeasureValue'], errors='coerce')
         
-        # Drop any rows that failed the numeric conversion
+        #Drop any rows that failed the numeric conversion
         df_merged.dropna(subset=['ResultMeasureValue'], inplace=True)
 
         return df_merged
 
     except FileNotFoundError:
-        # User-friendly error message if the CSVs are missing from the path
+        #User-friendly error message if the CSVs are missing from the path
         st.error("Error: 'station.csv' or 'narrowresult.csv' not found. Please ensure the files are in the 'sample_data' directory.")
         st.stop()
     except Exception as e:
-        # Catch-all for other potential issues (e.g., column name mismatches)
+        #Catch-all for other potential issues (e.g., column name mismatches)
         st.error(f"An error occurred during data loading: {e}")
         st.stop()
 
-# Execute the function to populate the main dataframe
+#Execute the function to populate the main dataframe
 df_merged = load_data()
 
  --- Streamlit App Layout ---
 st.set_page_config(layout="wide")
 st.title("Water Quality Time Series Trends and Monitoring Locations")
 
-# --- SECTION 1: PREPARATION ---
-# Only proceed if the dataframe actually contains data
+#--- SECTION 1: PREPARATION ---
+#Only proceed if the dataframe actually contains data
 if df_merged is not None and not df_merged.empty:
     # Create a sorted list of unique parameters (e.g., pH, Temperature, etc.) for the dropdowns
     unique_characteristics = sorted(df_merged['CharacteristicName'].unique().tolist())
 
     st.subheader("Time Series Trends")
     
-    # Create a layout with two equal columns for side-by-side comparison
+    #Create a layout with two equal columns for side-by-side comparison
     col1, col2 = st.columns(2)
 
-    # --- SECTION 2: CHART 1 (LEFT COLUMN) ---
+    #--- SECTION 2: CHART 1 (LEFT COLUMN) ---
     with col1:
         st.header("Chart 1")
         selected_char_1 = st.selectbox(
@@ -278,13 +278,13 @@ if df_merged is not None and not df_merged.empty:
             key='char_select_1' # Unique key is required for multiple selectboxes
         )
 
-        # Filter and sort data specifically for the first chosen characteristic
+        #Filter and sort data specifically for the first chosen characteristic
         df_filtered_char_1 = df_merged[df_merged['CharacteristicName'] == selected_char_1].copy()
         df_filtered_char_1.sort_values(by='ActivityStartDate', inplace=True)
 
         fig1, ax1 = plt.subplots(figsize=(10, 6))
         if not df_filtered_char_1.empty:
-            # Use Seaborn to plot trends over time, color-coded by station
+            #Use Seaborn to plot trends over time, color-coded by station
             sns.lineplot(
                 data=df_filtered_char_1,
                 x='ActivityStartDate',
@@ -294,29 +294,29 @@ if df_merged is not None and not df_merged.empty:
                 palette='tab10',
                 ax=ax1
             )
-            # Formatting the axis labels and title
+            #Formatting the axis labels and title
             ax1.set_title(f'Trend for {selected_char_1}', fontsize=14)
             ax1.set_xlabel('Activity Start Date', fontsize=12)
             
-            # Dynamically grab the unit code (like 'mg/l') from the data
+            #Dynamically grab the unit code (like 'mg/l') from the data
             unit_code_1 = df_filtered_char_1['ResultMeasure/MeasureUnitCode'].iloc[0] if not df_filtered_char_1['ResultMeasure/MeasureUnitCode'].empty else ''
             ax1.set_ylabel(f'{selected_char_1} Value ({unit_code_1})', fontsize=12)
             
-            # Improve readability of X-axis dates
+            #Improve readability of X-axis dates
             ax1.grid(True, linestyle='--', alpha=0.7)
             ax1.tick_params(axis='x', rotation=45, ha='right')
             ax1.legend(title='Location', bbox_to_anchor=(1.05, 1), loc='upper left')
         else:
-            # Placeholder text if no data exists for the selection
+            #Placeholder text if no data exists for the selection
             ax1.text(0.5, 0.5, f"No data for {selected_char_1}", ha='center', va='center', transform=ax1.transAxes)
         
         plt.tight_layout()
         st.pyplot(fig1)
 
-    # --- SECTION 3: CHART 2 (RIGHT COLUMN) ---
+    #--- SECTION 3: CHART 2 (RIGHT COLUMN) ---
     with col2:
-        # Note: This logic is nearly identical to Chart 1, providing a second view 
-        # so users can compare two different metrics (e.g., pH vs. Dissolved Oxygen) side-by-side.
+        #Note: This logic is nearly identical to Chart 1, providing a second view 
+        #so users can compare two different metrics (e.g., pH vs. Dissolved Oxygen) side-by-side.
         st.header("Chart 2")
         default_index_2 = 1 if len(unique_characteristics) > 1 else 0
         selected_char_2 = st.selectbox(
@@ -325,31 +325,31 @@ if df_merged is not None and not df_merged.empty:
             index=default_index_2,
             key='char_select_2'
         )
-        # ... [Plotting logic for Chart 2 follows the same pattern as Chart 1] ...
-        # (See fig2/ax2 in your original snippet)
+        #... [Plotting logic for Chart 2 follows the same pattern as Chart 1] ...
+        #(See fig2/ax2 in your original snippet)
 
-    # --- SECTION 4: GEOSPATIAL MAP ---
+    #--- SECTION 4: GEOSPATIAL MAP ---
     st.subheader("Monitoring Locations by Characteristic")
     
-    # Logic: We only want to show the 'Latest' measurement on the map markers
+    #Logic: We only want to show the 'Latest' measurement on the map markers
     df_latest_measurement = df_merged.sort_values(by='ActivityStartDate', ascending=False) \
                                      .drop_duplicates(subset=['MonitoringLocationIdentifier', 'CharacteristicName'])
 
-    # Initialize the map centered on the average coordinates of all data points
+    #Initialize the map centered on the average coordinates of all data points
     center_lat = df_latest_measurement['LatitudeMeasure'].mean()
     center_lon = df_latest_measurement['LongitudeMeasure'].mean()
     station_characteristic_map = folium.Map(location=[center_lat, center_lon], zoom_start=7)
 
-    # Loop through each unique characteristic to create toggleable map layers
+    #Loop through each unique characteristic to create toggleable map layers
     map_unique_characteristics = df_latest_measurement['CharacteristicName'].unique()
 
     for char_name in map_unique_characteristics:
-        # Each characteristic gets its own group (e.g., one for 'Temperature', one for 'Lead')
+        #Each characteristic gets its own group (e.g., one for 'Temperature', one for 'Lead')
         feature_group = folium.FeatureGroup(name=char_name)
         df_char_filtered = df_latest_measurement[df_latest_measurement['CharacteristicName'] == char_name]
 
         for index, row in df_char_filtered.iterrows():
-            # Build an HTML popup to show details when a user clicks a pin
+            #Build an HTML popup to show details when a user clicks a pin
             popup_text = f"<b>Station:</b> {row['MonitoringLocationName']}<br>" \
                          f"<b>Characteristic:</b> {row['CharacteristicName']}<br>" \
                          f"<b>Last Measured Value:</b> {row['ResultMeasureValue']} {row['ResultMeasure/MeasureUnitCode']}<br>" \
@@ -361,13 +361,13 @@ if df_merged is not None and not df_merged.empty:
                 tooltip=row['MonitoringLocationName']
             ).add_to(feature_group)
 
-        # Add the characteristic layer to the main map object
+        #Add the characteristic layer to the main map object
         feature_group.add_to(station_characteristic_map)
 
-    # Add a control box so users can check/uncheck different parameters on the map
+    #Add a control box so users can check/uncheck different parameters on the map
     folium.LayerControl().add_to(station_characteristic_map)
 
-    # Use the Streamlit-Folium component to render the map
+    #Use the Streamlit-Folium component to render the map
     st_folium(station_characteristic_map, width=1200, height=500)
 
 st.markdown("""
