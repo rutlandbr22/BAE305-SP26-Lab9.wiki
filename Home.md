@@ -197,8 +197,8 @@ In a real Streamlit app, you might cache this data loading.
 import pandas as pd
 import streamlit as st
 
-# Use Streamlit's caching to ensure this function only runs once 
-# (or when the underlying data files change), speeding up app re-runs.
+#Use Streamlit's caching to ensure this function only runs once 
+#(or when the underlying data files change), speeding up app re-runs.
 @st.cache_data
 def load_data():
     try:
